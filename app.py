@@ -18,20 +18,51 @@ PORT = int(os.environ.get("PORT", "3000"))
 CACHE_TTL = 600  # 10 minutes
 BJ = timezone(timedelta(hours=8))
 
-# (id, name, category)
+# (id, name, category) — all boards verified live against the NewsNow API
 SOURCES = [
+    # 选题 / 综合
     ("douyin", "抖音热榜", "选题"),
     ("weibo", "微博热搜", "选题"),
     ("zhihu", "知乎热榜", "选题"),
     ("bilibili-hot-search", "B站热搜", "选题"),
+    ("baidu", "百度热搜", "选题"),
+    ("toutiao", "今日头条", "选题"),
+    ("thepaper", "澎湃新闻", "选题"),
+    ("tieba", "贴吧热议", "选题"),
+    ("hupu", "虎扑热帖", "选题"),
+    ("douban", "豆瓣热门电影", "选题"),
+    ("coolapk", "酷安今日最热", "选题"),
+    ("ifeng", "凤凰网", "选题"),
+    ("chongbuluo", "虫部落最热", "选题"),
+    # 科技
+    ("aihot", "AI HOT", "科技"),
     ("github-trending-today", "GitHub 趋势", "科技"),
     ("hackernews", "Hacker News", "科技"),
+    ("producthunt", "Product Hunt", "科技"),
     ("v2ex-share", "V2EX 分享", "科技"),
     ("juejin", "掘金", "科技"),
+    ("sspai", "少数派", "科技"),
     ("ithome", "IT之家", "科技"),
-    ("producthunt", "Product Hunt", "科技"),
+    ("solidot", "Solidot", "科技"),
+    ("pcbeta", "远景论坛", "科技"),
+    ("freebuf", "FreeBuf 安全", "科技"),
+    # 财经
     ("cls-hot", "财联社热门", "财经"),
-    ("wallstreetcn-hot", "华尔街见闻", "财经"),
+    ("cls-telegraph", "财联社电报", "财经"),
+    ("cls-depth", "财联社深度", "财经"),
+    ("wallstreetcn-hot", "华尔街见闻热门", "财经"),
+    ("wallstreetcn-quick", "华尔街见闻快讯", "财经"),
+    ("wallstreetcn", "华尔街见闻最新", "财经"),
+    ("gelonghui", "格隆汇", "财经"),
+    ("xueqiu-hotstock", "雪球热门股", "财经"),
+    ("jin10", "金十数据", "财经"),
+    ("fastbull", "法布财经", "财经"),
+    ("mktnews", "MKTNews", "财经"),
+    # 国际
+    ("zaobao", "联合早报", "国际"),
+    ("sputniknewscn", "卫星通讯社", "国际"),
+    ("cankaoxiaoxi", "参考消息", "国际"),
+    ("steam", "Steam 热门", "国际"),
 ]
 
 KEYWORDS = [
@@ -57,7 +88,7 @@ def fetch_board(src):
     try:
         data = fetch_json(f"https://newsnow.busiyi.world/api/s?id={sid}")
         items = []
-        for it in (data.get("items") or [])[:10]:
+        for it in (data.get("items") or [])[:8]:
             title = str(it.get("title") or "").strip()
             url = str(it.get("url") or it.get("mobileUrl") or "").strip()
             if not title or not url.startswith(("http://", "https://")):
@@ -78,7 +109,7 @@ def get_boards():
     with _lock:
         if _cache["boards"] and now - _cache["at"] < CACHE_TTL:
             return _cache["boards"], _cache["at"], _cache["egress"]
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=12) as ex:
         boards = list(ex.map(fetch_board, SOURCES))
     egress = _cache["egress"]
     try:
@@ -142,11 +173,11 @@ a{{color:#dbe7ff;text-decoration:none}} a:active,a:hover{{color:#7dd3fc;text-dec
 footer a{{color:#93c5fd}} .hide{{display:none}}
 </style></head><body>
 <header><h1>📡 Darcy 热点雷达</h1>
-<div class="sub">抖音选题 · AI/科技 · 财经，一页扫完。标「相关」的是和 AI、免费资源、副业避坑沾边的。<br>
+<div class="sub">全部题材一页扫完：选题综合 · AI/科技 · 财经 · 国际，共 {len(boards)} 个榜。标「相关」的是和 AI、免费资源、副业避坑沾边的。<br>
 更新于北京时间 {updated}，每 10 分钟自动刷新{egress_html}</div></header>
 <div class="bar">
 <button class="on" data-f="全部">全部</button><button data-f="选题">选题</button>
-<button data-f="科技">科技</button><button data-f="财经">财经</button>
+<button data-f="科技">科技</button><button data-f="财经">财经</button><button data-f="国际">国际</button>
 <button id="only">只看相关</button>
 <input id="q" type="search" placeholder="搜标题…">
 </div>
